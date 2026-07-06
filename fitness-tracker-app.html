@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fitness Tracker App</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    --card: rgba(255,255,255,0.07);
+    --card-solid: #1e2a35;
+    --text: #f0f0f0;
+    --subtext: #aab4be;
+    --accent: #00c9a7;
+    --danger: #ff6b6b;
+    --warning: #ffd166;
+    --purple: #a29bfe;
+    --border: rgba(255,255,255,0.1);
+  }
+  body.light {
+    --bg: linear-gradient(135deg, #e0eafc, #cfdef3);
+    --card: rgba(255,255,255,0.85);
+    --card-solid: #ffffff;
+    --text: #1a1a2e;
+    --subtext: #555;
+    --border: rgba(0,0,0,0.1);
+  }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    color: var(--text);
+    padding-bottom: 80px;
+    transition: all 0.4s;
+  }
+
+  /* Header */
+  .header {
+    background: rgba(0,0,0,0.3);
+    padding: 15px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(10px);
+  }
+  .header h1 { font-size: 20px; color: var(--accent); }
+  .header-right { display: flex; gap: 10px; align-items: center; }
+  .theme-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .date-display { font-size: 12px; color: var(--subtext); }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    background: rgba(0,0,0,0.2);
+    overflow-x: auto;
+  }
+  .tab {
+    flex: 1;
+    padding: 12px 8px;
+    text-align: center;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--subtext);
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    min-width: 70px;
+  }
+  .tab.active {
+    color: var(--accent);
+    border-bottom: 2px solid var(--accent);
+  }
+
+  /* Pages */
+  .page { display: none; padding: 15px; }
+  .page.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+    backdrop-filter: blur(10px);
+  }
+  .card-title {
+    font-size: 13px;
+    color: var(--subtext);
+    margin-bottom: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* Stats Grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+    backdrop-filter: blur(10px);
+  }
+  .stat-icon { font-size: 24px; margin-bottom: 6px; }
+  .stat-value { font-size: 24px; font-weight: 700; color: var(--accent); }
+  .stat-label { font-size: 11px; color: var(--subtext); margin-top: 2px; }
+
+  /* Progress Bar */
+  .progress-wrap { margin: 8px 0; }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--subtext);
+    margin-bottom: 5px;
+  }
+  .progress-bar {
+    height: 8px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 10px;
+    transition: width 0.6s ease;
+  }
+  .fill-green { background: linear-gradient(90deg, #00c9a7, #00e676); }
+  .fill-orange { background: linear-gradient(90deg, #ffd166, #ff9f43); }
+  .fill-purple { background: linear-gradient(90deg, #a29bfe, #6c5ce7); }
+  .fill-red { background: linear-gradient(90deg, #ff6b6b, #ee5a24); }
+
+  /* Input */
+  .input-group { margin-bottom: 12px; }
+  .input-group label {
+    display: block;
+    font-size: 12px;
+    color: var(--subtext);
+    margin-bottom: 5px;
+    font-weight: 600;
+  }
+  .input-group input, .input-group select {
+    width: 100%;
+    padding: 10px 12px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+  }
+  .input-group input::placeholder { color: var(--subtext); }
+
+  /* Buttons */
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+    transition: transform 0.15s, opacity 0.2s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-row { display: flex; gap: 10px; }
+  .btn-row .btn { flex: 1; }
+
+  /* Chart */
+  .chart-container {
+    width: 100%;
+    overflow-x: auto;
+  }
+  .bar-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 120px;
+    padding: 10px 0 0;
+  }
+  .bar-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .bar {
+    width: 100%;
+    min-height: 4px;
+    border-radius: 4px 4px 0 0;
+    transition: height 0.6s ease;
+    position: relative;
+  }
+  .bar-val {
+    font-size: 9px;
+    color: var(--subtext);
+    text-align: center;
+  }
+  .bar-day {
+    font-size: 10px;
+    color: var(--subtext);
+    margin-top: 4px;
+  }
+
+  /* Timer */
+  .timer-display {
+    font-size: 56px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--accent);
+    letter-spacing: 2px;
+    margin: 20px 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .timer-label {
+    text-align: center;
+    color: var(--subtext);
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+
+  /* History */
+  .history-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .history-left { font-size: 13px; }
+  .history-date { font-size: 11px; color: var(--subtext); margin-top: 2px; }
+  .history-right { text-align: right; font-size: 12px; color: var(--accent); font-weight: 600; }
+  .delete-btn {
+    background: none;
+    border: none;
+    color: var(--danger);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px;
+  }
+
+  /* Badges */
+  .badges-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .badge-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 10px;
+    text-align: center;
+    transition: opacity 0.3s;
+  }
+  .badge-item.locked { opacity: 0.35; filter: grayscale(1); }
+  .badge-icon { font-size: 28px; margin-bottom: 6px; }
+  .badge-name { font-size: 11px; font-weight: 600; color: var(--text); }
+  .badge-desc { font-size: 10px; color: var(--subtext); margin-top: 2px; }
+
+  /* Goals */
+  .goal-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .goal-row:last-child { border-bottom: none; }
+  .goal-label { font-size: 13px; }
+  .goal-input {
+    width: 90px;
+    padding: 6px 10px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 13px;
+    text-align: center;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 90px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--accent);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 999;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Bottom Nav */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(10px);
+    display: flex;
+    padding: 8px 0;
+    z-index: 100;
+  }
+  .nav-item {
+    flex: 1;
+    text-align: center;
+    padding: 6px;
+    cursor: pointer;
+    font-size: 10px;
+    color: var(--subtext);
+  }
+  .nav-item.active { color: var(--accent); }
+  .nav-icon { font-size: 20px; display: block; margin-bottom: 2px; }
+
+  /* Section title */
+  .section-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: var(--text);
+  }
+
+  .streak-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: linear-gradient(135deg, #ffd166, #ff9f43);
+    color: white;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <h1>💪 FitTracker</h1>
+  <div class="header-right">
+    <div class="date-display" id="headerDate"></div>
+    <button class="theme-btn" onclick="toggleTheme()" id="themeBtn">🌙</button>
+  </div>
+</div>
+
+<!-- Pages -->
+<!-- Dashboard Page -->
+<div class="page active" id="page-dashboard">
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon">👟</div>
+      <div class="stat-value" id="dashSteps">0</div>
+      <div class="stat-label">Steps Today</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🔥</div>
+      <div class="stat-value" id="dashCalories">0</div>
+      <div class="stat-label">Calories Burned</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">💪</div>
+      <div class="stat-value" id="dashWorkouts">0</div>
+      <div class="stat-label">Workouts</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🌊</div>
+      <div class="stat-value" id="dashWater">0</div>
+      <div class="stat-label">Water (glasses)</div>
+    </div>
+  </div>
+
+  <!-- Streak -->
+  <div class="card">
+    <div class="card-title">Current Streak</div>
+    <div style="display:flex; align-items:center; justify-content:space-between;">
+      <span class="streak-badge" id="streakDisplay">🔥 0 Days</span>
+      <span style="font-size:12px; color:var(--subtext)">Keep it up!</span>
+    </div>
+  </div>
+
+  <!-- Goals Progress -->
+  <div class="card">
+    <div class="card-title">Today's Goals</div>
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span>👟 Steps</span>
+        <span id="stepsGoalLabel">0 / 0</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill fill-green" id="stepsBar" style="width:0%"></div></div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span>🔥 Calories</span>
+        <span id="calGoalLabel">0 / 0</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill fill-orange" id="calBar" style="width:0%"></div></div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span>🌊 Water</span>
+        <span id="waterGoalLabel">0 / 0</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill fill-purple" id="waterBar" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- Weekly Chart -->
+  <div class="card">
+    <div class="card-title">Weekly Steps</div>
+    <div class="chart-container">
+      <div class="bar-chart" id="weeklyChart"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Log Page -->
+<div class="page" id="page-log">
+  <div class="section-title">Log Activity</div>
+
+  <div class="card">
+    <div class="card-title">👟 Steps & Calories</div>
+    <div class="input-group">
+      <label>Steps Count</label>
+      <input type="number" id="logSteps" placeholder="e.g. 5000" min="0">
+    </div>
+    <div class="input-group">
+      <label>Calories Burned</label>
+      <input type="number" id="logCalories" placeholder="e.g. 300" min="0">
+    </div>
+    <button class="btn btn-primary" onclick="logStepsCalories()">✅ Log Steps & Calories</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">💪 Workout</div>
+    <div class="input-group">
+      <label>Workout Type</label>
+      <select id="logWorkoutType">
+        <option value="">Select workout...</option>
+        <option>🏃 Running</option>
+        <option>🚴 Cycling</option>
+        <option>🏊 Swimming</option>
+        <option>🏋️ Weight Training</option>
+        <option>🧘 Yoga</option>
+        <option>⚽ Sports</option>
+        <option>🚶 Walking</option>
+        <option>🤸 HIIT</option>
+      </select>
+    </div>
+    <div class="input-group">
+      <label>Duration (minutes)</label>
+      <input type="number" id="logWorkoutDuration" placeholder="e.g. 30" min="1">
+    </div>
+    <button class="btn btn-primary" onclick="logWorkout()">✅ Log Workout</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🌊 Water Intake</div>
+    <div class="input-group">
+      <label>Glasses of Water</label>
+      <input type="number" id="logWater" placeholder="e.g. 2" min="1">
+    </div>
+    <button class="btn btn-primary" onclick="logWater()">✅ Log Water</button>
+  </div>
+</div>
+
+<!-- Timer Page -->
+<div class="page" id="page-timer">
+  <div class="section-title">⏱️ Workout Timer</div>
+
+  <div class="card">
+    <div class="input-group">
+      <label>Workout Name</label>
+      <input type="text" id="timerWorkoutName" placeholder="e.g. Running, Push-ups...">
+    </div>
+    <div class="input-group">
+      <label>Set Duration (minutes)</label>
+      <input type="number" id="timerDuration" placeholder="e.g. 30" min="1" value="30">
+    </div>
+    <button class="btn btn-primary" onclick="setTimer()">⏱️ Set Timer</button>
+  </div>
+
+  <div class="card">
+    <div class="timer-label" id="timerWorkoutLabel">Ready to start!</div>
+    <div class="timer-display" id="timerDisplay">00:00</div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="startStopBtn" onclick="toggleTimer()">▶️ Start</button>
+      <button class="btn btn-danger" onclick="resetTimer()">🔄 Reset</button>
+    </div>
+    <div style="margin-top:12px;">
+      <div class="progress-bar">
+        <div class="progress-fill fill-purple" id="timerBar" style="width:0%"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- History Page -->
+<div class="page" id="page-history">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+    <div class="section-title" style="margin:0">📅 Activity History</div>
+    <button class="btn btn-danger" style="width:auto; padding:8px 14px; font-size:12px;" onclick="clearHistory()">🗑️ Clear All</button>
+  </div>
+  <div id="historyList"></div>
+</div>
+
+<!-- Badges Page -->
+<div class="page" id="page-badges">
+  <div class="section-title">🏆 Achievements</div>
+  <div class="badges-grid" id="badgesGrid"></div>
+</div>
+
+<!-- Goals Page -->
+<div class="page" id="page-goals">
+  <div class="section-title">🎯 Daily Goals</div>
+  <div class="card">
+    <div class="goal-row">
+      <div class="goal-label">👟 Steps Goal</div>
+      <input class="goal-input" type="number" id="goalSteps" value="10000" min="100">
+    </div>
+    <div class="goal-row">
+      <div class="goal-label">🔥 Calories Goal</div>
+      <input class="goal-input" type="number" id="goalCalories" value="500" min="50">
+    </div>
+    <div class="goal-row">
+      <div class="goal-label">🌊 Water Goal (glasses)</div>
+      <input class="goal-input" type="number" id="goalWater" value="8" min="1">
+    </div>
+    <div style="margin-top:14px;">
+      <button class="btn btn-primary" onclick="saveGoals()">💾 Save Goals</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">BMI Calculator</div>
+    <div class="input-group">
+      <label>Height (cm)</label>
+      <input type="number" id="bmiHeight" placeholder="e.g. 165">
+    </div>
+    <div class="input-group">
+      <label>Weight (kg)</label>
+      <input type="number" id="bmiWeight" placeholder="e.g. 60">
+    </div>
+    <button class="btn btn-primary" onclick="calcBMI()">Calculate BMI</button>
+    <div id="bmiResult" style="margin-top:12px; text-align:center; font-size:16px; font-weight:700; color:var(--accent);"></div>
+  </div>
+</div>
+
+<!-- Bottom Nav -->
+<div class="bottom-nav">
+  <div class="nav-item active" onclick="switchPage('dashboard', this)">
+    <span class="nav-icon">📊</span>Dashboard
+  </div>
+  <div class="nav-item" onclick="switchPage('log', this)">
+    <span class="nav-icon">➕</span>Log
+  </div>
+  <div class="nav-item" onclick="switchPage('timer', this)">
+    <span class="nav-icon">⏱️</span>Timer
+  </div>
+  <div class="nav-item" onclick="switchPage('history', this)">
+    <span class="nav-icon">📅</span>History
+  </div>
+  <div class="nav-item" onclick="switchPage('badges', this)">
+    <span class="nav-icon">🏆</span>Badges
+  </div>
+  <div class="nav-item" onclick="switchPage('goals', this)">
+    <span class="nav-icon">🎯</span>Goals
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ---- DATA ----
+  let data = JSON.parse(localStorage.getItem('fitData')) || {
+    today: { steps: 0, calories: 0, workouts: 0, water: 0, date: todayStr() },
+    history: [],
+    goals: { steps: 10000, calories: 500, water: 8 },
+    streak: 0,
+    lastActiveDate: ''
+  };
+
+  function todayStr() {
+    return new Date().toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+  }
+
+  function save() {
+    localStorage.setItem('fitData', JSON.stringify(data));
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // ---- RESET TODAY IF NEW DAY ----
+  function checkNewDay() {
+    const today = todayStr();
+    if (data.today.date !== today) {
+      if (data.today.steps > 0 || data.today.workouts > 0) {
+        data.history.unshift({ ...data.today });
+        // streak
+        data.streak = (data.lastActiveDate === data.today.date) ? data.streak + 1 : 1;
+        data.lastActiveDate = data.today.date;
+      }
+      data.today = { steps: 0, calories: 0, workouts: 0, water: 0, date: today };
+      save();
+    }
+  }
+
+  // ---- PAGE SWITCH ----
+  function switchPage(name, el) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    el.classList.add('active');
+    if (name === 'dashboard') renderDashboard();
+    if (name === 'history') renderHistory();
+    if (name === 'badges') renderBadges();
+    if (name === 'goals') loadGoals();
+  }
+
+  // ---- DASHBOARD ----
+  function renderDashboard() {
+    document.getElementById('dashSteps').textContent = data.today.steps.toLocaleString();
+    document.getElementById('dashCalories').textContent = data.today.calories;
+    document.getElementById('dashWorkouts').textContent = data.today.workouts;
+    document.getElementById('dashWater').textContent = data.today.water;
+    document.getElementById('streakDisplay').textContent = `🔥 ${data.streak} Days`;
+    document.getElementById('headerDate').textContent = todayStr();
+
+    // Goals progress
+    const g = data.goals;
+    const sp = Math.min((data.today.steps / g.steps) * 100, 100);
+    const cp = Math.min((data.today.calories / g.calories) * 100, 100);
+    const wp = Math.min((data.today.water / g.water) * 100, 100);
+    document.getElementById('stepsBar').style.width = sp + '%';
+    document.getElementById('calBar').style.width = cp + '%';
+    document.getElementById('waterBar').style.width = wp + '%';
+    document.getElementById('stepsGoalLabel').textContent = `${data.today.steps.toLocaleString()} / ${g.steps.toLocaleString()}`;
+    document.getElementById('calGoalLabel').textContent = `${data.today.calories} / ${g.calories}`;
+    document.getElementById('waterGoalLabel').textContent = `${data.today.water} / ${g.water}`;
+
+    // Weekly chart
+    renderWeeklyChart();
+  }
+
+  function renderWeeklyChart() {
+    const chart = document.getElementById('weeklyChart');
+    const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const last7 = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const label = d.toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+      const dayName = days[d.getDay()];
+      const found = data.history.find(h => h.date === label);
+      const steps = found ? found.steps : (i === 0 ? data.today.steps : 0);
+      last7.push({ day: dayName, steps });
+    }
+    const max = Math.max(...last7.map(d => d.steps), 1);
+    chart.innerHTML = last7.map(d => {
+      const h = Math.max((d.steps / max) * 100, 4);
+      const colors = ['#00c9a7','#a29bfe','#ffd166','#ff6b6b','#74b9ff','#fd79a8','#55efc4'];
+      const col = colors[Math.floor(Math.random() * colors.length)];
+      return `<div class="bar-wrap">
+        <div class="bar-val">${d.steps > 999 ? (d.steps/1000).toFixed(1)+'k' : d.steps}</div>
+        <div class="bar" style="height:${h}px; background:${col}"></div>
+        <div class="bar-day">${d.day}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // ---- LOG ----
+  function logStepsCalories() {
+    const steps = parseInt(document.getElementById('logSteps').value) || 0;
+    const cal = parseInt(document.getElementById('logCalories').value) || 0;
+    if (steps === 0 && cal === 0) { showToast('⚠️ Enter steps or calories!'); return; }
+    data.today.steps += steps;
+    data.today.calories += cal;
+    save();
+    document.getElementById('logSteps').value = '';
+    document.getElementById('logCalories').value = '';
+    showToast(`✅ Logged! +${steps} steps, +${cal} cal`);
+    checkBadges();
+  }
+
+  function logWorkout() {
+    const type = document.getElementById('logWorkoutType').value;
+    const dur = parseInt(document.getElementById('logWorkoutDuration').value) || 0;
+    if (!type || dur === 0) { showToast('⚠️ Select workout & duration!'); return; }
+    data.today.workouts++;
+    const calBurned = Math.round(dur * 6);
+    data.today.calories += calBurned;
+    data.history.unshift({
+      type: 'workout',
+      label: `${type} - ${dur} min`,
+      calories: calBurned,
+      date: todayStr()
+    });
+    save();
+    document.getElementById('logWorkoutType').value = '';
+    document.getElementById('logWorkoutDuration').value = '';
+    showToast(`✅ ${type} logged! +${calBurned} cal burned`);
+    checkBadges();
+  }
+
+  function logWater() {
+    const glasses = parseInt(document.getElementById('logWater').value) || 0;
+    if (glasses === 0) { showToast('⚠️ Enter glasses count!'); return; }
+    data.today.water += glasses;
+    save();
+    document.getElementById('logWater').value = '';
+    showToast(`🌊 +${glasses} glasses logged!`);
+    checkBadges();
+  }
+
+  // ---- HISTORY ----
+  function renderHistory() {
+    const list = document.getElementById('historyList');
+    const items = data.history.filter(h => !h.type);
+    if (items.length === 0) {
+      list.innerHTML = '<div style="text-align:center; color:var(--subtext); padding:40px">No history yet. Start logging! 💪</div>';
+      return;
+    }
+    list.innerHTML = items.map((h, i) => `
+      <div class="history-item">
+        <div class="history-left">
+          <div>📅 ${h.date}</div>
+          <div class="history-date">👟 ${h.steps.toLocaleString()} steps | 💪 ${h.workouts} workouts</div>
+        </div>
+        <div class="history-right">
+          🔥 ${h.calories} cal<br>🌊 ${h.water} glasses
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function clearHistory() {
+    if (!confirm('Clear all history?')) return;
+    data.history = data.history.filter(h => h.type === 'workout');
+    save();
+    renderHistory();
+    showToast('🗑️ History cleared!');
+  }
+
+  // ---- TIMER ----
+  let timerInterval = null;
+  let timerRunning = false;
+  let totalSeconds = 0;
+  let remainingSeconds = 0;
+
+  function setTimer() {
+    const mins = parseInt(document.getElementById('timerDuration').value) || 30;
+    const name = document.getElementById('timerWorkoutName').value || 'Workout';
+    totalSeconds = mins * 60;
+    remainingSeconds = totalSeconds;
+    document.getElementById('timerWorkoutLabel').textContent = `🏋️ ${name}`;
+    updateTimerDisplay();
+    showToast(`⏱️ Timer set for ${mins} min!`);
+  }
+
+  function updateTimerDisplay() {
+    const m = Math.floor(remainingSeconds / 60).toString().padStart(2, '0');
+    const s = (remainingSeconds % 60).toString().padStart(2, '0');
+    document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+    const pct = totalSeconds > 0 ? ((totalSeconds - remainingSeconds) / totalSeconds) * 100 : 0;
+    document.getElementById('timerBar').style.width = pct + '%';
+  }
+
+  function toggleTimer() {
+    const btn = document.getElementById('startStopBtn');
+    if (timerRunning) {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      btn.textContent = '▶️ Resume';
+    } else {
+      if (remainingSeconds === 0) { showToast('⚠️ Set timer first!'); return; }
+      timerRunning = true;
+      btn.textContent = '⏸️ Pause';
+      timerInterval = setInterval(() => {
+        remainingSeconds--;
+        updateTimerDisplay();
+        if (remainingSeconds <= 0) {
+          clearInterval(timerInterval);
+          timerRunning = false;
+          btn.textContent = '▶️ Start';
+          showToast('🎉 Workout Complete!');
+        }
+      }, 1000);
+    }
+  }
+
+  function resetTimer() {
+    clearInterval(timerInterval);
+    timerRunning = false;
+    remainingSeconds = totalSeconds;
+    document.getElementById('startStopBtn').textContent = '▶️ Start';
+    updateTimerDisplay();
+  }
+
+  // ---- BADGES ----
+  const BADGES = [
+    { icon: '👟', name: 'First Step', desc: 'Log first steps', check: () => data.today.steps > 0 || data.history.some(h => h.steps > 0) },
+    { icon: '🔥', name: '5K Steps', desc: 'Walk 5,000 steps', check: () => data.today.steps >= 5000 },
+    { icon: '🚀', name: '10K Steps', desc: 'Walk 10,000 steps', check: () => data.today.steps >= 10000 },
+    { icon: '💧', name: 'Hydrated', desc: 'Log 8 glasses water', check: () => data.today.water >= 8 },
+    { icon: '💪', name: 'Workout Hero', desc: 'Log 3 workouts', check: () => data.today.workouts >= 3 },
+    { icon: '🏆', name: '3-Day Streak', desc: 'Active 3 days in a row', check: () => data.streak >= 3 },
+    { icon: '⭐', name: '7-Day Streak', desc: 'Active 7 days in a row', check: () => data.streak >= 7 },
+    { icon: '🌟', name: 'Calorie Crusher', desc: 'Burn 500+ calories', check: () => data.today.calories >= 500 },
+    { icon: '🎯', name: 'Goal Achiever', desc: 'Hit all daily goals', check: () => {
+      const g = data.goals;
+      return data.today.steps >= g.steps && data.today.calories >= g.calories && data.today.water >= g.water;
+    }},
+  ];
+
+  function renderBadges() {
+    const grid = document.getElementById('badgesGrid');
+    grid.innerHTML = BADGES.map(b => {
+      const earned = b.check();
+      return `<div class="badge-item ${earned ? '' : 'locked'}">
+        <div class="badge-icon">${b.icon}</div>
+        <div class="badge-name">${b.name}</div>
+        <div class="badge-desc">${b.desc}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function checkBadges() {
+    BADGES.forEach(b => {
+      if (b.check()) showToast(`🏆 Badge unlocked: ${b.name}!`);
+    });
+  }
+
+  // ---- GOALS ----
+  function loadGoals() {
+    document.getElementById('goalSteps').value = data.goals.steps;
+    document.getElementById('goalCalories').value = data.goals.calories;
+    document.getElementById('goalWater').value = data.goals.water;
+  }
+
+  function saveGoals() {
+    data.goals.steps = parseInt(document.getElementById('goalSteps').value) || 10000;
+    data.goals.calories = parseInt(document.getElementById('goalCalories').value) || 500;
+    data.goals.water = parseInt(document.getElementById('goalWater').value) || 8;
+    save();
+    showToast('🎯 Goals saved!');
+  }
+
+  function calcBMI() {
+    const h = parseFloat(document.getElementById('bmiHeight').value) / 100;
+    const w = parseFloat(document.getElementById('bmiWeight').value);
+    if (!h || !w) { showToast('⚠️ Enter height & weight!'); return; }
+    const bmi = (w / (h * h)).toFixed(1);
+    let status = bmi < 18.5 ? 'Underweight' : bmi < 25 ? 'Normal ✅' : bmi < 30 ? 'Overweight' : 'Obese';
+    document.getElementById('bmiResult').textContent = `BMI: ${bmi} — ${status}`;
+  }
+
+  // ---- THEME ----
+  function toggleTheme() {
+    const body = document.body;
+    const btn = document.getElementById('themeBtn');
+    const isLight = body.classList.toggle('light');
+    btn.textContent = isLight ? '🌑' : '🌙';
+    localStorage.setItem('fitTheme', isLight ? 'light' : 'dark');
+  }
+
+  // ---- INIT ----
+  function init() {
+    checkNewDay();
+    if (localStorage.getItem('fitTheme') === 'light') {
+      document.body.classList.add('light');
+      document.getElementById('themeBtn').textContent = '🌑';
+    }
+    renderDashboard();
+  }
+
+  init();
+</script>
+</body>
+</html>
